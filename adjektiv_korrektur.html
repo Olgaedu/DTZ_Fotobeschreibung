@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bild + Lückentext (Artikel & Adjektive)</title>
+  <style>
+    :root{ --bg:#f8fafc;--card:#ffffff;--ink:#0f172a;--muted:#475569;--brand:#2563eb;--ok:#16a34a;--err:#b91c1c;--border:#e2e8f0 }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);color:var(--ink)}
+    header{padding:1rem 1.25rem;background:var(--bg);border-bottom:1px solid var(--border)}
+    main{max-width:980px;margin:1rem auto;padding:0 1rem;display:grid;gap:1rem}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1rem;box-shadow:0 6px 20px rgba(2,6,23,.06)}
+    .preview{display:grid;place-items:center}
+    .preview img{max-width:100%;max-height:420px;border-radius:12px}
+    .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+    select{padding:.55rem .7rem;border:1px solid var(--border);border-radius:10px;background:#f1f5f9;font-weight:600}
+    button{padding:.7rem 1rem;border-radius:12px;border:1px solid var(--border);background:#eef2f7;cursor:pointer;font-weight:700}
+    button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+    .muted{color:var(--muted)}
+    .feedback{margin-top:.5rem;font-weight:600}
+    .ok{color:var(--ok)}
+    .err{color:var(--err)}
+    .progress{font-variant-numeric:tabular-nums}
+    .cloze{padding:.75rem;border:1px dashed var(--border);border-radius:10px;background:#fbfdff}
+    .sentence{line-height:1.8}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fotobeschreibung – Lückentext</h1>
+    <p class="muted">Der gesamte Text ist eine Lückentext-Übung. Antworten werden direkt im Browser geprüft.</p>
+  </header>
+
+  <main>
+    <!-- Bildbereich -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between;align-items:end">
+        <h2 style="margin:0">1) Bild ansehen</h2>
+        <div class="progress muted" id="progress">1 / 11</div>
+      </div>
+      <div class="preview"><img id="photo" alt="Foto"></div>
+    </section>
+
+    <!-- Lückentext -->
+    <section class="card">
+      <h2>2) Lückentext ausfüllen</h2>
+      <div id="instruction" class="muted" style="margin-bottom:.5rem">Wähle den passenden Artikel und die Adjektivendung.</div>
+      <div id="cloze" class="cloze sentence"></div>
+      <div class="row" style="margin-top:.75rem">
+        <button id="checkBtn" class="primary" type="button">Prüfen</button>
+        <button id="showAnswerBtn" type="button">Lösung anzeigen</button>
+        <div id="feedback" class="feedback muted"></div>
+      </div>
+    </section>
+
+    <!-- Navigation -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <button id="prevBtn" type="button">◀︎ Zurück</button>
+        <button id="nextBtn" class="primary" type="button">Weiter ▶︎</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  // ——— Helfer ———
+  function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]] } return a }
+  function makeSelect(options, correct){
+    const sel=document.createElement('select');
+    sel.dataset.correct=correct;
+    const opts=['---',...shuffle([...options])];
+    opts.forEach(v=>{ const o=document.createElement('option'); o.textContent=v; o.value=(v==='---')?'':v; if(v==='---'){o.disabled=true;o.selected=true;} sel.appendChild(o);});
+    return sel;
+  }
+
+  // ——— Alle 11 Slides ———
+  const slides=[
+  // 1) Fahrradfrau – ausführlich
+  {img:'img/fahrradfrau.jpg',instruction:'Beschreibe die Frau, ihre Kleidung, das Fahrrad und die Umgebung.',parts:[
+    {text:'Auf dem Foto sieht man '},{type:'select',options:['eine','ein'],correct:'eine'},{text:' älter'},{type:'ending',options:['e','er'],correct:'e'},{text:' Frau, die auf '},
+    {type:'select',options:['einem','ein'],correct:'einem'},{text:' leicht'},{type:'ending',options:['en','e'],correct:'en'},{text:' Fahrrad fährt. '},
+    {text:'Sie trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' grau'},{type:'ending',options:['en','es'],correct:'en'},{text:' Helm, '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' lang'},{type:'ending',options:['e','es'],correct:'e'},{text:' Strickjacke, '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' hell'},{type:'ending',options:['e','es'],correct:'e'},{text:' Bluse und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' beige'},{type:'ending',options:['e','es'],correct:'e'},{text:' Hose. '},
+    {text:'Im Korb vorn liegen '},{type:'select',options:['frische','frisches'],correct:'frische'},{text:' Blumen und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' Trinkflasche. '},
+    {text:'Im Hintergrund stehen '},{type:'select',options:['hohe','hoher'],correct:'hohe'},{text:' Bäume und '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' modern'},{type:'ending',options:['es','e'],correct:'es'},{text:' Haus. '},
+    {text:'Das Wetter wirkt '},{type:'select',options:['sehr sonnig','sehr sonniges'],correct:'sehr sonnig'},{text:' und '},
+    {type:'select',options:['freundlich','freundliche'],correct:'freundlich'},{text:'.'}
+  ]},
+
+  // 2) Kinder mit Tablets – ausführlich
+  {img:'img/kinder_tablets.jpg',instruction:'Beschreibe die beiden Kinder, ihre Kleidung, das Zimmer und was sie machen.',parts:[
+    {text:'Auf dem Boden sitzen '},{type:'select',options:['zwei','ein'],correct:'zwei'},{text:' klein'},{type:'ending',options:['e','en'],correct:'e'},{text:' Kinder auf '},
+    {type:'select',options:['einer','ein'],correct:'einer'},{text:' weich'},{type:'ending',options:['en','e'],correct:'en'},{text:' Matte. '},
+    {text:'Das Mädchen links trägt '},{type:'select',options:['eine','ein'],correct:'eine'},{text:' hellblau'},{type:'ending',options:['e','es'],correct:'e'},{text:' Bluse, '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' grau'},{type:'ending',options:['e','es'],correct:'e'},{text:' Leggings und hat '},
+    {type:'select',options:['einen','ein'],correct:'einen'},{text:' hell'},{type:'ending',options:['en','e'],correct:'en'},{text:' Haargummi. '},
+    {text:'Der Junge rechts trägt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' gestreift'},{type:'ending',options:['es','e'],correct:'es'},{text:' T‑Shirt und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' grau'},{type:'ending',options:['e','es'],correct:'e'},{text:' Hose. '},
+    {text:'Beide schauen konzentriert auf '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' tablet. '},
+    {text:'Um sie herum liegen '},{type:'select',options:['bunte','bunter'],correct:'bunte'},{text:' Spielsachen und '},
+    {type:'select',options:['weitere','weiteren'],correct:'weitere'},{text:' Tablets. '},
+    {text:'Das Zimmer wirkt '},{type:'select',options:['ordentlich','ordentliche'],correct:'ordentlich'},{text:' und '},
+    {type:'select',options:['hell','helle'],correct:'hell'},{text:'.'}
+  ]},
+
+  // 3) Streitendes Paar – ausführlich
+  {img:'img/streit_paar.jpg',instruction:'Beschreibe die Personen, ihre Kleidung, den Raum und die Situation.',parts:[
+    {text:'In '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' modern'},{type:'ending',options:['en','e'],correct:'en'},{text:' Wohnzimmer stehen '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' Mann und '},{type:'select',options:['eine','ein'],correct:'eine'},{text:' Frau '},
+    {text:'einander gegenüber. '},
+    {text:'Der Mann trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' dunkel'},{type:'ending',options:['en','e'],correct:'en'},{text:' Blazer, '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' weiß'},{type:'ending',options:['es','e'],correct:'es'},{text:' Hemd und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' eng'},{type:'ending',options:['e','es'],correct:'e'},{text:' Jeans. '},
+    {text:'Die Frau trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' hellblau'},{type:'ending',options:['en','es'],correct:'en'},{text:' Blazer, '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' weiß'},{type:'ending',options:['e','es'],correct:'e'},{text:' Bluse und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' blau'},{type:'ending',options:['e','es'],correct:'e'},{text:' Jeans. '},
+    {text:'Beide wirken '},{type:'select',options:['wütend','wütende'],correct:'wütend'},{text:' und '},
+    {type:'select',options:['aufgebracht','aufgebrachte'],correct:'aufgebracht'},{text:'.'}
+  ]},
+
+  // 4) Oma mit Enkel – ausführlich
+  {img:'img/oma_enkel.jpg',instruction:'Beschreibe die ältere Frau, das Kind, ihre Kleidung und die Situation im Zimmer.',parts:[
+    {text:'Auf '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' gemütlich'},{type:'ending',options:['en','e'],correct:'en'},{text:' Sofa sitzen '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' grauhaarig'},{type:'ending',options:['e','er'],correct:'e'},{text:' Großmutter und '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' klein'},{type:'ending',options:['es','e'],correct:'es'},{text:' Junge. '},
+    {text:'Die Großmutter trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' warm'},{type:'ending',options:['en','e'],correct:'en'},{text:' Strickpullover und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' gestreift'},{type:'ending',options:['e','es'],correct:'e'},{text:' Hose. '},
+    {text:'Gemeinsam blättern sie in '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' groß'},{type:'ending',options:['en','e'],correct:'en'},{text:' Fotoalbum. '},
+    {text:'Neben ihnen liegen '},{type:'select',options:['bunte','bunter'],correct:'bunte'},{text:' Kissen. '},
+    {text:'Das Licht wirkt '},{type:'select',options:['warm','warme'],correct:'warm'},{text:' und '},
+    {text:'die Stimmung '},{type:'select',options:['ruhig','ruhige'],correct:'ruhig'},{text:'.'}
+  ]},
+
+  // 5) Frau am Laptop – ausführlich
+  {img:'img/frau_laptop.jpg',instruction:'Beschreibe die Frau, ihre Kleidung, den Raum und was sie macht.',parts:[
+    {text:'Am '},{type:'select',options:['hellen','helle'],correct:'hellen'},{text:' Schreibtisch sitzt '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' jung'},{type:'ending',options:['e','er'],correct:'e'},{text:' Frau. '},
+    {text:'Sie trägt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' hellblau'},{type:'ending',options:['es','e'],correct:'es'},{text:' Hemd und hält '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' Kreditkarte, während sie '},
+    {type:'select',options:['an','auf'],correct:'an'},{text:' '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' silbern'},{type:'ending',options:['en','e'],correct:'en'},{text:' Laptop arbeitet. '},
+    {text:'Im Hintergrund stehen '},{type:'select',options:['grüne','grünen'],correct:'grüne'},{text:' Pflanzen und '},
+    {type:'select',options:['dekorative','dekorativen'],correct:'dekorative'},{text:' Gegenstände. '}
+  ]},
+
+  // 6) Mann im Geschäft – ausführlich
+  {img:'img/mann_geschaeft.jpg',instruction:'Beschreibe den Mann, seine Kleidung und alle Gegenstände im Geschäft.',parts:[
+    {text:'In '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' edel'},{type:'ending',options:['en','e'],correct:'en'},{text:' Geschäft steht '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' Kunde an '},
+    {type:'select',options:['einer','ein'],correct:'einer'},{text:' Theke. '},
+    {text:'Er trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' dunkel'},{type:'ending',options:['en','e'],correct:'en'},{text:' Blazer und '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' schwarzes T‑Shirt. '},
+    {text:'Vor ihm liegen '},{type:'select',options:['mehrere','mehrerer'],correct:'mehrere'},{text:' Lederhandtaschen, '},
+    {text:'außerdem '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' Tablet und '},
+    {text:'ein '},{type:'select',options:['modernes','moderne'],correct:'modernes'},{text:' Kassenterminal. '},
+    {text:'Im Hintergrund sieht man '},{type:'select',options:['beleuchtete','beleuchteten'],correct:'beleuchtete'},{text:' Regale mit '},
+    {type:'select',options:['vielen','viele'],correct:'vielen'},{text:' Taschen. '}
+  ]},
+
+  // 7) Wartezimmer – ausführlich
+  {img:'img/wartezimmer.jpg',instruction:'Beschreibe die Personen, die Möbel und die Gegenstände im Wartezimmer.',parts:[
+    {text:'Das Bild zeigt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' hell'},{type:'ending',options:['es','e'],correct:'es'},{text:' Wartezimmer. '},
+    {text:'An den Wänden hängen '},{type:'select',options:['mehrere','mehrerer'],correct:'mehrere'},{text:' medizinisch'},{type:'ending',options:['e','en'],correct:'e'},{text:' Plakate. '},
+    {text:'Es gibt '},{type:'select',options:['viele','vielen'],correct:'viele'},{text:' grau'},{type:'ending',options:['e','en'],correct:'e'},{text:' Stühle mit '},
+    {type:'select',options:['hellen','helle'],correct:'hellen'},{text:' Holzlehnen. '},
+    {text:'In der Mitte steht '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' rund'},{type:'ending',options:['er','es'],correct:'er'},{text:' Tisch mit '},
+    {type:'select',options:['vielen','viele'],correct:'vielen'},{text:' Zeitschriften. '},
+    {text:'Mehrere Personen lesen '},{type:'select',options:['eine','ein'],correct:'eine'},{text:' Zeitung oder schauen auf '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' Handy.'}
+  ]},
+
+  // 8) Picknick – ausführlich
+  {img:'img/picknick.jpg',instruction:'Beschreibe die Personen, das Essen und die Umgebung beim Picknick.',parts:[
+    {text:'Auf '},{type:'select',options:['einer','ein'],correct:'einer'},{text:' groß'},{type:'ending',options:['en','e'],correct:'en'},{text:' Decke sitzt '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' fröhlich'},{type:'ending',options:['e','er'],correct:'e'},{text:' Gruppe von Freunden. '},
+    {text:'Auf der Decke liegen '},{type:'select',options:['viele','viel'],correct:'viele'},{text:' lecker'},{type:'ending',options:['e','en'],correct:'e'},{text:' Speisen: '},
+    {type:'select',options:['frische','frisches'],correct:'frische'},{text:' Früchte, '},
+    {type:'select',options:['bunte','bunten'],correct:'bunte'},{text:' Salate, '},
+    {type:'select',options:['knusprige','knusprigen'],correct:'knusprige'},{text:' Brote und '},
+    {type:'select',options:['kalte','kalten'],correct:'kalte'},{text:' Getränke. '},
+    {text:'Im Hintergrund sieht man '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' idyllisch'},{type:'ending',options:['en','e'],correct:'en'},{text:' Park mit '},
+    {type:'select',options:['vielen','viele'],correct:'vielen'},{text:' grün'},{type:'ending',options:['en','e'],correct:'en'},{text:' Bäumen und '},
+    {type:'select',options:['bunten','bunte'],correct:'bunten'},{text:' Blumen.'}
+  ]},
+
+  // 9) Mann putzt Fenster – ausführlich
+  {img:'img/fenster_putzen.jpg',instruction:'Beschreibe den Mann, seine Kleidung, die Tätigkeit und die Gegenstände im Zimmer.',parts:[
+    {text:'Ein '},{type:'select',options:['junger','junge'],correct:'junger'},{text:' Mann reinigt '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' groß'},{type:'ending',options:['es','e'],correct:'es'},{text:' Fenster mit '},
+    {type:'select',options:['einem','ein'],correct:'einem'},{text:' weiß'},{type:'ending',options:['en','e'],correct:'en'},{text:' Tuch. '},
+    {text:'Er trägt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' weiß'},{type:'ending',options:['es','e'],correct:'es'},{text:' T‑Shirt, '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' grau'},{type:'ending',options:['e','en'],correct:'e'},{text:' Hose und '},
+    {type:'select',options:['grüne','grünen'],correct:'grüne'},{text:' Handschuhe. '},
+    {text:'Auf dem Boden steht '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' blau'},{type:'ending',options:['es','e'],correct:'es'},{text:' Reinigungsmittel und '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' braun'},{type:'ending',options:['er','es'],correct:'er'},{text:' Korb mit '},
+    {type:'select',options:['verschiedenen','verschiedene'],correct:'verschiedenen'},{text:' Putzsachen. '}
+  ]},
+
+  // 10) Frau im Büro am Telefon – ausführlich
+  {img:'img/frau_buero.jpg',instruction:'Beschreibe die Frau, ihre Kleidung, ihre Tätigkeit und den Arbeitsplatz.',parts:[
+    {text:'An '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' groß'},{type:'ending',options:['en','e'],correct:'en'},{text:' Schreibtisch sitzt '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' elegant'},{type:'ending',options:['e','er'],correct:'e'},{text:' Frau. '},
+    {text:'Sie telefoniert mit '},{type:'select',options:['einem','ein'],correct:'einem'},{text:' schwarz'},{type:'ending',options:['en','e'],correct:'en'},{text:' Telefon und tippt '},
+    {type:'select',options:['auf','an'],correct:'auf'},{text:' '},{type:'select',options:['einer','ein'],correct:'einer'},{text:' Tastatur. '},
+    {text:'Sie trägt '},{type:'select',options:['einen','ein'],correct:'einen'},{text:' dunkel'},{type:'ending',options:['en','e'],correct:'en'},{text:' Blazer und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' weiß'},{type:'ending',options:['e','es'],correct:'e'},{text:' Bluse. '},
+    {text:'Auf dem Tisch liegen '},{type:'select',options:['einige','einig'],correct:'einige'},{text:' Dokumente, Stifte und '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' Computer. '}
+  ]},
+
+  // 11) Vater mit Baby – ausführlich
+  {img:'img/foto11.jpg',instruction:'Beschreibe den Mann, das Baby, die Kleidung und die Gegenstände im Wohnzimmer.',parts:[
+    {text:'Auf dem Sofa sitzt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' jung'},{type:'ending',options:['er','e'],correct:'er'},{text:' Vater und hält '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' klein'},{type:'ending',options:['es','e'],correct:'es'},{text:' Baby im Arm. '},
+    {text:'Er füttert es mit '},{type:'select',options:['einer','ein'],correct:'einer'},{text:' weiß'},{type:'ending',options:['en','e'],correct:'en'},{text:' Flasche. '},
+    {text:'Er trägt '},{type:'select',options:['ein','eine'],correct:'ein'},{text:' hell'},{type:'ending',options:['es','e'],correct:'es'},{text:' Hemd und '},
+    {type:'select',options:['eine','ein'],correct:'eine'},{text:' braun'},{type:'ending',options:['e','en'],correct:'e'},{text:' Hose. '},
+    {text:'Auf dem Tisch vor dem Sofa stehen '},{type:'select',options:['zwei','eine','ein'],correct:'zwei'},{text:' bunt'},{type:'ending',options:['e','er'],correct:'e'},{text:' Tassen und liegt '},
+    {type:'select',options:['ein','eine'],correct:'ein'},{text:' Blatt Papier. '},
+    {text:'Im Hintergrund leuchtet '},{type:'select',options:['eine','ein'],correct:'eine'},{text:' warm'},{type:'ending',options:['e','es'],correct:'e'},{text:' Lampe und auf dem Sofa liegen '},
+    {type:'select',options:['mehrere','mehrerer'],correct:'mehrere'},{text:' Kissen.'}
+  ]}
+];
+
+  // ——— App-Logik ———
+  (function init(){
+    const photo=document.getElementById('photo');
+    const instruction=document.getElementById('instruction');
+    const cloze=document.getElementById('cloze');
+    const progress=document.getElementById('progress');
+    const feedback=document.getElementById('feedback');
+    const nextBtn=document.getElementById('nextBtn');
+    const prevBtn=document.getElementById('prevBtn');
+    const checkBtn=document.getElementById('checkBtn');
+    const showBtn=document.getElementById('showAnswerBtn');
+
+    let current=0;
+
+    function render(){
+      const s=slides[current];
+      if(!s){
+        cloze.textContent='(Keine Übungen gefunden – prüfe das slides-Array.)';
+        return;
+      }
+      photo.src=s.img; photo.alt=`Foto ${current+1}`;
+      instruction.textContent=s.instruction||'';
+      progress.textContent=`${current+1} / ${slides.length}`;
+      feedback.textContent=''; feedback.className='feedback muted';
+
+      cloze.innerHTML='';
+      s.parts.forEach(p=>{
+        if(p.text){ cloze.append(document.createTextNode(p.text)); }
+        if(p.type==='select' || p.type==='ending'){
+          cloze.append(makeSelect(p.options,p.correct));
+        }
+      });
+    }
+
+    function check(){
+      const selects=cloze.querySelectorAll('select');
+      let all=true, first=null;
+      selects.forEach(sel=>{
+        const ok=sel.value===sel.dataset.correct;
+        sel.style.borderColor= ok ? 'var(--ok)' : 'var(--err)';
+        sel.style.background= ok ? '#ecfdf5' : '#fef2f2';
+        if(!ok){ all=false; if(!first) first=sel; }
+      });
+      if(all){ feedback.textContent='✓ Alles korrekt!'; feedback.className='feedback ok'; }
+      else { feedback.textContent='✗ Korrigiere die markierten Felder.'; feedback.className='feedback err'; if(first) first.focus(); }
+      return all;
+    }
+
+    nextBtn.addEventListener('click',()=>{ current=(current+1)%slides.length; render(); });
+    prevBtn.addEventListener('click',()=>{ current=(current-1+slides.length)%slides.length; render(); });
+    checkBtn.addEventListener('click',check);
+    showBtn.addEventListener('click',()=>{ cloze.querySelectorAll('select').forEach(s=>{ s.value=s.dataset.correct; s.style.borderColor='var(--ok)'; s.style.background='#ecfdf5'; }); feedback.textContent='Lösung eingetragen.'; feedback.className='feedback ok'; });
+
+    render();
+  })();
+  </script>
+</body>
+</html>
